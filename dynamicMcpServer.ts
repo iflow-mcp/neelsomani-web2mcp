@@ -20,7 +20,8 @@ dotenv.config({ path: ".env" });
 
 // Configuration
 const config = {
-  openaiApiKey: process.env.OPENAI_API_KEY || "your-openai-key"
+  openaiApiKey: process.env.OPENAI_API_KEY || "your-openai-key",
+  testMode: process.env.TEST_MODE === "true"
 };
 
 // Types for the configuration
@@ -71,14 +72,17 @@ export class DynamicMcpServer {
   private pageActions: PageAction[] = [];
 
   constructor(name: string = "dynamic-mcp-server", version: string = "0.1.0") {
-    this.server = new McpServer({
-      name,
-      version,
-      capabilities: {
-        resources: {},
-        tools: {},
+    this.server = new McpServer(
+      {
+        name,
+        version,
       },
-    });
+      {
+        capabilities: {
+          tools: {},
+        },
+      }
+    );
     this.transport = new StdioServerTransport();
   }
 
@@ -124,18 +128,6 @@ export class DynamicMcpServer {
       
       // Store the loaded configuration
       this.loadedConfig = config;
-      
-      // Update server name and version if provided
-      if (config.server) {
-        this.server = new McpServer({
-          name: config.server.name,
-          version: config.server.version,
-          capabilities: {
-            resources: {},
-            tools: {},
-          },
-        });
-      }
       
       // Register all tools from the config
       this.registerToolsFromConfig(config.tools);
@@ -271,6 +263,12 @@ ${this.pageActions.map((action, index) => `${index}: ${JSON.stringify(action, nu
   }
 
   private async callChatGPT(message: string): Promise<number> {
+    // In test mode, return a simple index
+    if (config.testMode) {
+      console.error('Test mode: returning index 0');
+      return 0;
+    }
+    
     try {
       // Initialize OpenAI client
       const openai = new OpenAI({
@@ -346,6 +344,17 @@ ${this.pageActions.map((action, index) => `${index}: ${JSON.stringify(action, nu
       pageAction = this.pageActions[pageActionIndex];
     }
     console.error(`Starting browser automation for: ${pageAction.operation} - ${pageAction.type}`);
+
+    // In test mode, return a mock result
+    if (config.testMode) {
+      console.error('Test mode: returning mock result');
+      return {
+        success: true,
+        pageAction: pageAction,
+        message: `Test mode: executed ${toolConfig.name} with args: ${JSON.stringify(args)}`,
+        testMode: true
+      };
+    }
 
     try {
       const config = getConfig();

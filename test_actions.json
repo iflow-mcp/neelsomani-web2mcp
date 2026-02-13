@@ -1,0 +1,1 @@
+[{"operation": "READ", "type": "test", "selector": "body", "elementCount": 1, "textContent": "Test action for echo", "path": []}, {"operation": "READ", "type": "test", "selector": "body", "elementCount": 1, "textContent": "Test action for greet", "path": []}]
